@@ -7,6 +7,7 @@
 | Model | Context Window | Description |
 |-------|---------------|-------------|
 | MiniMax-M3.1-Flash | 1M tokens | Default model |
+| MiniMax-M4 | 1M tokens | Alternative model |
 | MiniMax-M3 | 1M tokens | Alternative model |
 
 These are the current model choices. Explicit `model_id` values, including saved

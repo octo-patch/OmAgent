@@ -328,11 +328,12 @@ class TestModelConstants(unittest.TestCase):
 
     def test_minimax_models_defined(self):
         """Only current models are offered, with the default first."""
-        self.assertEqual(list(MINIMAX_MODELS), ["MiniMax-M3.1-Flash", "MiniMax-M3"])
+        self.assertEqual(list(MINIMAX_MODELS), ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"])
 
     def test_model_context_sizes(self):
         """Test model context window sizes."""
         self.assertEqual(MINIMAX_MODELS["MiniMax-M3.1-Flash"], 1000000)
+        self.assertEqual(MINIMAX_MODELS["MiniMax-M4"], 1000000)
         self.assertEqual(MINIMAX_MODELS["MiniMax-M3"], 1000000)
 
     def test_api_base_url(self):

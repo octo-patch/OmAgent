@@ -25,6 +25,7 @@ Operating System: {}"""
 # Explicit model IDs remain unrestricted for saved and custom configurations.
 MINIMAX_MODELS = {
     "MiniMax-M3.1-Flash": 1000000,
+    "MiniMax-M4": 1000000,
     "MiniMax-M3": 1000000,
 }
 
@@ -36,7 +37,7 @@ class MiniMaxLLM(BaseLLM):
     """MiniMax LLM provider using OpenAI-compatible API.
 
     MiniMax provides large language models accessible via an OpenAI-compatible
-    API endpoint. Current models are MiniMax-M3.1-Flash (default) and MiniMax-M3.
+    API endpoint. Current models are MiniMax-M3.1-Flash (default), MiniMax-M4, and MiniMax-M3.
     Explicit saved or custom model IDs are passed through unchanged.
 
     Configuration example (YAML):

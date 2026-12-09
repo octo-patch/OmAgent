@@ -115,7 +115,7 @@ class TestMiniMaxTransport(unittest.TestCase):
         """Current, saved legacy, and custom IDs retain their configured route."""
         for endpoint in ("https://api.minimax.io/v1", "https://api.minimaxi.com/v1",
                          "https://custom.example/v1"):
-            for model in ("MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M2.7",
+            for model in ("MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3", "MiniMax-M2.7",
                           "MiniMax-M2.5-highspeed", "saved-custom-model"):
                 with self.subTest(endpoint=endpoint, model=model):
                     llm = self.make_llm(model_id=model, endpoint=endpoint)
@@ -146,7 +146,7 @@ class TestMiniMaxTransport(unittest.TestCase):
 
     def test_async_generate(self):
         """The async public path retains each selected model."""
-        for model in ("MiniMax-M3.1-Flash", "MiniMax-M3", "saved-custom-model"):
+        for model in ("MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3", "saved-custom-model"):
             with self.subTest(model=model):
                 llm = self.make_llm(model_id=model)
                 result = asyncio.run(llm.agenerate([Message.user("Hi")]))
