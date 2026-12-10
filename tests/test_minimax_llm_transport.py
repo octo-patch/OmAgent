@@ -144,6 +144,47 @@ class TestMiniMaxTransport(unittest.TestCase):
         self.assertEqual(payload["messages"][3]["content"],
                          [c.model_dump(exclude_none=True) for c in messages[3].content])
 
+    def test_m4_image_detail_matches_minimax_wire_values(self):
+        """A single image and mixed parts both use MiniMax's image detail vocabulary."""
+        url = "https://example.com/image.png"
+        single = Message.user([{"type": "image_url", "image_url": {"url": url}}])
+        parts = [
+            {"type": "image_url", "image_url": {"url": url, "detail": detail}}
+            for detail in ("auto", "low", "high")
+        ]
+        mixed = Message.user(["Compare these", *parts])
+        llm = self.make_llm(model_id="MiniMax-M4")
+
+        llm.generate([single])
+        _, payload = self.assert_model("MiniMax-M4")
+        image = payload["messages"][0]["content"][0]["image_url"]
+        self.assertEqual(image, {"url": url, "detail": "default"})
+        self.assertEqual(single.content.image_url.detail, "auto")
+
+        asyncio.run(llm.agenerate([mixed]))
+        _, payload = self.assert_model("MiniMax-M4")
+        content = payload["messages"][0]["content"]
+        self.assertEqual(content[0], {"type": "text", "text": "Compare these"})
+        self.assertEqual([part["image_url"]["detail"] for part in content[1:]],
+                         ["default", "low", "high"])
+
+    def test_m4_tool_choice_on_both_public_paths(self):
+        """A call's tool preference reaches the wire on either SDK client."""
+        tools = [{"type": "function", "function": {
+            "name": "get_color", "parameters": {"type": "object", "properties": {}},
+        }}]
+        llm = self.make_llm(model_id="MiniMax-M4")
+        for choice in ("auto", "none"):
+            with self.subTest(choice=choice):
+                messages = [Message.user("Which color?")]
+                llm.generate(messages, tools=tools, tool_choice=choice)
+                _, sync = self.assert_model("MiniMax-M4")
+                asyncio.run(llm.agenerate(messages, tools=tools, tool_choice=choice))
+                _, asynchronous = self.assert_model("MiniMax-M4")
+                self.assertEqual(asynchronous["tools"], sync["tools"])
+                self.assertEqual(asynchronous.get("tool_choice"), choice)
+                self.assertEqual(sync["tool_choice"], choice)
+
     def test_async_generate(self):
         """The async public path retains each selected model."""
         for model in ("MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3", "saved-custom-model"):

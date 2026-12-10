@@ -188,6 +188,7 @@ class MiniMaxLLM(BaseLLM):
             max_tokens=kwargs.get("max_tokens", self.max_tokens),
             response_format=kwargs.get("response_format", self.response_format),
             tools=kwargs.get("tools", None),
+            tool_choice=kwargs.get("tool_choice", None),
             n=kwargs.get("n", self.n),
             top_p=kwargs.get("top_p", self.top_p),
             stop=kwargs.get("stop", self.stop),
@@ -203,13 +204,19 @@ class MiniMaxLLM(BaseLLM):
         return result
 
     def _msg2req(self, records: List[Message]) -> list:
+        def render_part(part: Content) -> dict:
+            data = part.model_dump(exclude_none=True)
+            if part.type == "image_url" and data["image_url"]["detail"] == "auto":
+                data["image_url"]["detail"] = "default"
+            return data
+
         def get_content(msg: List[Content] | Content) -> List[dict] | str:
             if isinstance(msg, list):
-                return [c.model_dump(exclude_none=True) for c in msg]
+                return [render_part(c) for c in msg]
             elif isinstance(msg, Content) and msg.type == "text":
                 return msg.text
             elif isinstance(msg, Content) and msg.type == "image_url":
-                return [msg.model_dump(exclude_none=True)]
+                return [render_part(msg)]
             else:
                 raise ValueError("Invalid message type")
 
