@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -184,6 +186,41 @@ class TestMiniMaxTransport(unittest.TestCase):
                 self.assertEqual(asynchronous["tools"], sync["tools"])
                 self.assertEqual(asynchronous.get("tool_choice"), choice)
                 self.assertEqual(sync["tool_choice"], choice)
+
+    def test_configured_tools_and_per_call_overrides(self):
+        """Persisted tool options and per-call overrides work on both SDK clients."""
+        tools = [{"type": "function", "function": {
+            "name": "get_color", "parameters": {"type": "object", "properties": {}},
+        }}]
+        llm = self.make_llm(model_id="MiniMax-M4", tools=tools, tool_choice="none")
+        messages = [Message.user("Hi")]
+        for call in (llm.generate, lambda records, **kw: asyncio.run(llm.agenerate(records, **kw))):
+            call(messages)
+            _, payload = self.assert_model("MiniMax-M4")
+            self.assertEqual(payload.get("tools"), tools)
+            self.assertEqual(payload.get("tool_choice"), "none")
+            call(messages, tool_choice="auto")
+            self.assertEqual(self.requests[-1][1]["tool_choice"], "auto")
+            call(messages, tools=None, tool_choice=None)
+            self.assertIsNone(self.requests[-1][1].get("tools"))
+            self.assertIsNone(self.requests[-1][1].get("tool_choice"))
+
+    def test_async_default_prompt_location_runs_off_the_event_loop(self):
+        """A synchronous location lookup cannot stall other async chat work."""
+        lookup_threads = []
+
+        def unavailable_location(*args, **kwargs):
+            lookup_threads.append(threading.get_ident())
+            return SimpleNamespace(ok=False)
+
+        llm = MiniMaxLLM(api_key="test-key", model_id="MiniMax-M4")
+        with patch("omagent_core.models.llms.minimax_llm.geocoder.ip", side_effect=unavailable_location):
+            asyncio.run(llm.agenerate([Message.user("Hi")]))
+
+        _, payload = self.assert_model("MiniMax-M4")
+        self.assertIn("Region: unknown", payload["messages"][0]["content"])
+        self.assertEqual(len(lookup_threads), 1)
+        self.assertNotEqual(lookup_threads[0], threading.get_ident())
 
     def test_async_generate(self):
         """The async public path retains each selected model."""

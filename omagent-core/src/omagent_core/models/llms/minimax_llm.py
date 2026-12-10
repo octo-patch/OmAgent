@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 import sysconfig
@@ -86,7 +87,7 @@ class MiniMaxLLM(BaseLLM):
         default=None, description="A list of function tools the model can call"
     )
     tool_choice: Optional[str] = Field(
-        default="none",
+        default=None,
         description="Controls which tool is called by the model",
     )
 
@@ -152,8 +153,8 @@ class MiniMaxLLM(BaseLLM):
             temperature=temperature,
             max_tokens=kwargs.get("max_tokens", self.max_tokens),
             response_format=kwargs.get("response_format", self.response_format),
-            tools=kwargs.get("tools", None),
-            tool_choice=kwargs.get("tool_choice", None),
+            tools=kwargs.get("tools", self.tools),
+            tool_choice=kwargs.get("tool_choice", self.tool_choice),
             stream=kwargs.get("stream", self.stream),
             n=kwargs.get("n", self.n),
             top_p=kwargs.get("top_p", self.top_p),
@@ -176,7 +177,10 @@ class MiniMaxLLM(BaseLLM):
         if self.api_key is None or self.api_key == "":
             raise ValueError("api_key is required")
 
-        messages = self._msg2req(records)
+        if self.use_default_sys_prompt:
+            messages = await asyncio.to_thread(self._msg2req, records)
+        else:
+            messages = self._msg2req(records)
         temperature = self._clamp_temperature(
             kwargs.get("temperature", self.temperature)
         )
@@ -187,8 +191,8 @@ class MiniMaxLLM(BaseLLM):
             temperature=temperature,
             max_tokens=kwargs.get("max_tokens", self.max_tokens),
             response_format=kwargs.get("response_format", self.response_format),
-            tools=kwargs.get("tools", None),
-            tool_choice=kwargs.get("tool_choice", None),
+            tools=kwargs.get("tools", self.tools),
+            tool_choice=kwargs.get("tool_choice", self.tool_choice),
             n=kwargs.get("n", self.n),
             top_p=kwargs.get("top_p", self.top_p),
             stop=kwargs.get("stop", self.stop),
